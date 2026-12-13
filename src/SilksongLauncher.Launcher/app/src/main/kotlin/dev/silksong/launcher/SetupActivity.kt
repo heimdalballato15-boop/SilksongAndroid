@@ -997,33 +997,41 @@ class SetupActivity : Activity() {
                 // piece below finds the old one by a path that has not
                 // changed. So the old engine and what was built from it go
                 // first, once, before anything is fetched.
-                if (!UnityFetcher.isCurrent(unity)) {
-                    LauncherLog.log(
-                        "engine: ${UnityFetcher.stampedEngine(unity) ?: "unstamped"} -> ${UnityFetcher.ENGINE}",
-                    )
-                    setBusy(true, "switching to Unity ${UnityFetcher.UNITY_VERSION}", -1f, "")
-                    benchStage("engine_switch") {
-                        withContext(Dispatchers.IO) {
-                            BuildReset.clearEngine(this@SetupActivity, unity)
-                            UnityFetcher.markCurrent(unity)
-                        }
+                            val gameUnity = withContext(Dispatchers.IO) { UnityFetcher.gameVersion(depot) }
+                ?: throw java.io.IOException(
+                    "could not read which Unity version the game was made with from its globalgamemanagers",
+                )
+            val engineVersion = UnityFetcher.engineVersionFor(gameUnity)
+            LauncherLog.log("engine: the game is Unity $gameUnity, building with $engineVersion")
+            if (!UnityFetcher.isCurrent(unity, engineVersion)) {
+                val engine = withContext(Dispatchers.IO) { UnityFetcher.resolve(engineVersion) }
+                LauncherLog.log(
+                    "engine: ${UnityFetcher.stampedEngine(unity) ?: "unstamped"} -> ${engine.id}",
+                )
+                setBusy(true, "Switching to Unity $engineVersion", -1f, "")
+                benchStage("engine_switch") {
+                    withContext(Dispatchers.IO) {
+                        BuildReset.clearEngine(this@SetupActivity, unity)
+                        UnityFetcher.markCurrent(unity, engine)
                     }
-                } else {
-                    benchSkip("engine_switch")
                 }
-                val unityKey = "unity-${UnityFetcher.UNITY_VERSION}"
-                if (!UnityFetcher.isPresent(unity)) {
-                    setBusy(true, "restoring cached Unity tools", -1f, "")
-                    withContext(Dispatchers.IO) { ToolCache.restore(this@SetupActivity, unityKey, unity) }
+            } else {
+                benchSkip("engine_switch")
+            }
+            val unityKey = "unity-$engineVersion"
+            if (!UnityFetcher.isPresent(unity, engineVersion)) {
+                setBusy(true, "Restoring cached Unity tools", -1f, "")
+                withContext(Dispatchers.IO) { ToolCache.restore(this@SetupActivity, unityKey, unity) }
+            }
+            if (!UnityFetcher.isPresent(unity, engineVersion)) {
+                val engine = withContext(Dispatchers.IO) { UnityFetcher.resolve(engineVersion) }
+                benchStage("unity_fetch") {
+                    UnityFetcher.fetch(unity, engine).collect { setBusy(true, it.step, it.fraction, it.detail) }
                 }
-                if (!UnityFetcher.isPresent(unity)) {
-                    benchStage("unity_fetch") {
-                        UnityFetcher.fetch(unity).collect { setBusy(true, it.step, it.fraction, it.detail) }
-                    }
-                } else {
-                    benchSkip("unity_fetch")
-                }
-                withContext(Dispatchers.IO) { ToolCache.save(this@SetupActivity, unityKey, unity) }
+            } else {
+                benchSkip("unity_fetch")
+            }
+            withContext(Dispatchers.IO) { ToolCache.save(this@SetupActivity, unityKey, unity) }
                 // The player's Java classes arrive with the module as ordinary
                 // Java bytecode, which ART cannot load. Dexing them here is
                 // what lets the APK ship none of them; it takes a couple of
