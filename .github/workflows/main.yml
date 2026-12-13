@@ -1,0 +1,32 @@
+name: Aplicar Sea of Sorrow
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  aplicar-parche:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Descargar y aplicar Sea of Sorrow (d4f78d0)
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          curl -L https://github.com:/jakobkhansen/SilksongAndroid/commit/d4f78d0.patch -o sos.patch
+          git apply --3way sos.patch || git apply --reject --whitespace=fix sos.patch || true
+          rm -f sos.patch
+          git status
+
+      - name: Guardar cambios
+        run: |
+          git add -A
+          git commit -m "Aplicar soporte Sea of Sorrow (Unity 6000.0.61f1)" || echo "Sin cambios"
+          git push
+          
