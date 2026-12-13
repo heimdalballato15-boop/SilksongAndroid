@@ -290,7 +290,6 @@ object PlayerImage {
             File(img, "Resources/unity_builtin_extra").takeIf { it.isFile }?.let { add(it) }
         }
         val ggm = File(img, "globalgamemanagers")
-         val unityVersion = unityVersion(depot)
         val normBatch = File(root, "surgery-normalize.tsv")
         normBatch.writeText(
             buildString {
