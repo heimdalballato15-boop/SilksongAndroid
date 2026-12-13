@@ -14,10 +14,11 @@ jobs:
         run: |
           python3 -c '
           lines = open("src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/UnityFetcher.kt").readlines()
-          stack = []
+          depth = 0
           for idx, line in enumerate(lines, 1):
-              for ch in line:
-                  if ch == "{": stack.append(idx)
-                  elif ch == "}": stack.pop() if stack else print("Extra } en linea", idx)
-          print("Llaves abiertas sin cerrar en lineas:", stack)
+              s = line.strip()
+              if depth != 1 and (s.startswith("fun ") or s.startswith("private fun ") or s.startswith("private suspend fun ")):
+                  print(f"Desfase en linea {idx} (depth={depth}): {s}")
+              depth += line.count("{") - line.count("}")
+          print("Depth final:", depth)
           '
