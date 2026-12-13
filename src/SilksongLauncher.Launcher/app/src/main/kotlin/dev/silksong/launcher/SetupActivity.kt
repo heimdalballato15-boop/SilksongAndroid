@@ -197,7 +197,7 @@ class SetupActivity : Activity() {
 
     // ── what state are we in ───────────────────────────────────────────────
 
-    private val buildSignature: String by lazy { BuildInstallation.signature(assets) }
+    private val buildSignature: String get() = BuildInstallation.signature(assets, UnityFetcher.buildKey(this))
 
     /**
      * The game is built and ready to play.
