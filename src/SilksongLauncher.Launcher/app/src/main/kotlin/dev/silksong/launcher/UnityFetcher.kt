@@ -248,8 +248,8 @@ object UnityFetcher {
     )
 
     /** True once every piece is on disk, and they are this app's [ENGINE]. */
-    fun isPresent(root: File): Boolean =
-        isCurrent(root) &&
+    fun isPresent(root: File, version: String): Boolean =
+        isCurrent(root, version) &&
             File(root, "editor/Editor/Data/il2cpp/build/deploy/il2cpp.dll").isFile &&
             File(packageDir(root), "InputSystem/Unity.InputSystem.asmdef").isFile &&
             engineLibsIn(File(root, "android")) != null
@@ -326,7 +326,7 @@ object UnityFetcher {
         val editor = File(root, "editor")
         if (!File(editor, "Editor/Data/il2cpp/build/deploy/il2cpp.dll").isFile) {
             send(Progress("Unity IL2CPP toolchain", 0f, "connecting"))
-            fetchEditor(editor) { done, total -> report("Unity IL2CPP toolchain", done, total) }
+            fetchEditor(editor, engine) { done, total -> report("Unity IL2CPP toolchain", done, total) }
         }
 
         if (!File(packageDir(root), "InputSystem/Unity.InputSystem.asmdef").isFile) {
@@ -337,7 +337,7 @@ object UnityFetcher {
         val android = File(root, "android")
         if (engineLibsIn(android) == null) {
             send(Progress("Unity Android engine", 0f, "connecting"))
-            fetchAndroidModule(android) { done, total -> report("Unity Android engine", done, total) }
+            fetchAndroidModule(android, engine { done, total -> report("Unity Android engine", done, total) }
         }
 
         // The engine has to end up somewhere the game can load it from, and
