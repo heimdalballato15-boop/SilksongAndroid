@@ -338,7 +338,7 @@ object UnityFetcher {
         if (engineLibsIn(android) == null) {
             send(Progress("Unity Android engine", 0f, "connecting"))
             fetchAndroidModule(android, engine) { done, total -> report("Unity Android engine", done, total) }
-
+        }
         // The engine has to end up somewhere the game can load it from, and
         // that is not here: Android will not map code out of external storage.
         // Putting it where GameActivity looks for arriving libraries means
@@ -790,5 +790,4 @@ object UnityFetcher {
         override fun write(b: Int) {}
         override fun write(b: ByteArray, off: Int, len: Int) {}
     }
-}
 }
