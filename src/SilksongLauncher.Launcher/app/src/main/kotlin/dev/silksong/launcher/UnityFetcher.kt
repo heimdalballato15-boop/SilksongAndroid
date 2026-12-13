@@ -337,8 +337,7 @@ object UnityFetcher {
         val android = File(root, "android")
         if (engineLibsIn(android) == null) {
             send(Progress("Unity Android engine", 0f, "connecting"))
-            fetchAndroidModule(android, engine { done, total -> report("Unity Android engine", done, total) }
-        }
+            fetchAndroidModule(android, engine) { done, total -> report("Unity Android engine", done, total) }
 
         // The engine has to end up somewhere the game can load it from, and
         // that is not here: Android will not map code out of external storage.
