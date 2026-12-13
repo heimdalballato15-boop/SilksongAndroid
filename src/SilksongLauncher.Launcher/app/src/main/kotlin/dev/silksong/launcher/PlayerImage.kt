@@ -63,7 +63,9 @@ object PlayerImage {
      * internal branch build of the same numeric version, which the engine will
      * not load, so every serialized file is normalised to this.
      */
-    private val UNITY_VERSION get() = UnityFetcher.UNITY_VERSION
+    private fun unityVersion(depot: File): String = UnityFetcher.engineVersionFor(depot)
+    ?: throw IOException("could not read which Unity version the game in $depot was made with")
+
 
     /**
      * Where the assembled image goes.
@@ -288,14 +290,15 @@ object PlayerImage {
             File(img, "Resources/unity_builtin_extra").takeIf { it.isFile }?.let { add(it) }
         }
         val ggm = File(img, "globalgamemanagers")
+         val unityVersion = unityVersion(depot)
         val normBatch = File(root, "surgery-normalize.tsv")
         normBatch.writeText(
             buildString {
                 for (f in normTargets) {
-                    append("set-unity-version\t").append(f.absolutePath).append('\t').append(UNITY_VERSION).append('\n')
+                    append("set-unity-version\t").append(f.absolutePath).append('\t').append(unityVersion).append('\n')
                 }
                 append("set-graphics-apis\t").append(ggm.absolutePath).append('\t').append(GRAPHICS_APIS).append('\n')
-                append("set-build-version\t").append(ggm.absolutePath).append('\t').append(UNITY_VERSION).append('\n')
+                append("set-build-version\t").append(ggm.absolutePath).append('\t').append(unityVersion).append('\n')
             },
         )
         run(surgery, context, listOf("batch", normBatch.absolutePath))
