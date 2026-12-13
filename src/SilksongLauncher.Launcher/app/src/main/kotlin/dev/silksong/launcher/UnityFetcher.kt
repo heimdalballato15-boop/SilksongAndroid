@@ -791,3 +791,4 @@ object UnityFetcher {
         override fun write(b: ByteArray, off: Int, len: Int) {}
     }
 }
+}
