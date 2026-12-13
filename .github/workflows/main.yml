@@ -1,32 +1,23 @@
-name: Aplicar Sea of Sorrow
+name: Revisar llaves UnityFetcher
 
 on:
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
-  aplicar-parche:
+  revisar:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
-      - name: Descargar y aplicar Sea of Sorrow (d4f78d0)
+      - name: Buscar llave sin cerrar
         run: |
-          git config user.name "github-actions"
-          git config user.email "github-actions@github.com"
-          curl -L https://github.com:/jakobkhansen/SilksongAndroid/commit/d4f78d0.patch -o sos.patch
-          git apply --3way sos.patch || git apply --reject --whitespace=fix sos.patch || true
-          rm -f sos.patch
-          git status
-
-      - name: Guardar cambios
-        run: |
-          git add -A
-          git commit -m "Aplicar soporte Sea of Sorrow (Unity 6000.0.61f1)" || echo "Sin cambios"
-          git push
-          
+          python3 -c '
+          lines = open("src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/UnityFetcher.kt").readlines()
+          stack = []
+          for idx, line in enumerate(lines, 1):
+              for ch in line:
+                  if ch == "{": stack.append(idx)
+                  elif ch == "}": stack.pop() if stack else print("Extra } en linea", idx)
+          print("Llaves abiertas sin cerrar en lineas:", stack)
+          '
